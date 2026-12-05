@@ -30,7 +30,7 @@ print("WiFi-yhteys muodostettu")
 client = MQTTClient(
     b"dht22-tiia-elomaa",
     "iot.research.hamk.fi",
-    keepalive=60
+    keepalive=300
 )
 print(socket.getaddrinfo("iot.research.hamk.fi", 1883))
 client.connect()
@@ -43,6 +43,9 @@ topic_kosteus = b"HAMK/Fo/DHT22/amk1021358/kosteus"
 # Määritellään DHT22-anturi
 anturi = dht.DHT22(Pin(21))
 
+# Määritellään Pico W:n LED
+led = Pin("LED", Pin.OUT)
+
 # Luodaan HTTP-palvelin
 addr = socket.getaddrinfo("0.0.0.0", 80)[0][-1]
 server = socket.socket()
@@ -53,6 +56,25 @@ server.listen(1)
 while True:
     conn, addr = server.accept()
     request = conn.recv(1024).decode()
+
+    # Tunnistetaan mittauspainikkeen painaminen
+    if "GET /mittaus" in request:
+        led.on()
+        # Mitataan lämpötila ja kosteus
+        anturi.measure()
+        lampotila = round(anturi.temperature(), 1)
+        kosteus = round(anturi.humidity(), 1)
+
+        print("Lämpötila:", lampotila, "°C")
+        print("Kosteus:", kosteus, "%")
+
+        # Lähetetään mittausarvot MQTT-palvelimelle
+        client.publish(topic_lampo, str(lampotila).encode())
+        client.publish(topic_kosteus, str(kosteus).encode())
+
+        print("Mittausarvot lähetetty")
+        time.sleep(1)
+        led.off()
 
     # Luodaan HTML-sivu
     html = """
