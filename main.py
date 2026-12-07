@@ -10,6 +10,7 @@ import time
 import network
 from umqtt.simple import MQTTClient
 from wifi_config import SSID, PASSWORD
+import focar
 
 # Yhdistetään Pico WiFi-verkkoon
 wlan = network.WLAN(network.STA_IF)
@@ -75,6 +76,22 @@ while True:
         print("Mittausarvot lähetetty")
         time.sleep(1)
         led.off()
+    
+    # Ajetaan eteenpäin
+    elif "GET /eteen" in request:
+        focar.eteenpain(45000, 1)    
+
+    # Ajetaan taaksepäin
+    elif "GET /taakse" in request:
+        focar.taaksepain(45000, 1)
+
+    # Käännytään vasemmalle
+    elif "GET /vasen" in request:
+        focar.vasen(45000, 1)
+
+    # Käännytään oikealle
+    elif "GET /oikea" in request:
+        focar.oikea(45000, 1)
 
     # Luodaan HTML-sivu
     html = """
@@ -82,6 +99,10 @@ while True:
     <body>
     <h1>Pico W</h1>
     <p>IP address: """ + ip + """</p>
+    <p><a href="/eteen"><button>Eteen</button></a></p>
+    <p><a href="/taakse"><button>Taakse</button></a></p>
+    <p><a href="/vasen"><button>Vasen</button></a></p>
+    <p><a href="/oikea"><button>Oikea</button></a></p>
     <p><a href="/mittaus"><button>Laheta mittausarvot</button></a></p>
     </body>
     </html>
